@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나의 에코 트리 - 친환경 행동 기록</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 50%, #e0f2f1 100%);
+            min-height: 100vh;
+        }
+
+        /* 나무 성장 및 인터랙션 애니메이션 */
+        @keyframes pop {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(-1.5deg); }
+            50% { transform: rotate(1.5deg); }
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.8); opacity: 1; }
+            100% { transform: translateY(-60px) scale(1.2); opacity: 0; }
+        }
+
+        .tree-pop {
+            animation: pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        .tree-sway {
+            transform-origin: bottom center;
+            animation: sway 4s ease-in-out infinite;
+        }
+
+        .floating-badge {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            font-weight: 700;
+            color: #16a34a;
+            text-shadow: 0 2px 4px rgba(255,255,255,0.8);
+        }
+
+        /* 버튼 클릭 효과 */
+        .eco-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #bbf7d0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-200">
+
+    <!-- 전체 컨테이너 -->
+    <div class="max-w-4xl mx-auto px-4 py-6 sm:py-10">
+        
+        <!-- 헤더 -->
+        <header class="text-center mb-6 sm:mb-8">
+            <div class="inline-flex items-center gap-2 bg-white/80 backdrop-blur-sm px-4 py-1.5 rounded-full shadow-sm border border-emerald-100 mb-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-xs sm:text-sm font-semibold text-emerald-700" id="current-date">오늘의 기록</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-black text-emerald-950 tracking-tight">나의 에코 트리 🌳</h1>
+            <p class="text-sm sm:text-base text-emerald-700/80 mt-2">버튼을 한 번 눌러 친환경 행동을 기록하고, 나만의 나무를 키워보세요!</p>
+        </header>
+
+        <!-- 메인 그리드 레이아웃 (모바일: 세로 / 태블릿 이상: 2단) -->
+        <main class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+            
+            <!-- 왼쪽: 나무 성장 뷰어 (7칸) -->
+            <section class="md:col-span-7 bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-xl shadow-emerald-900/5 border border-white flex flex-col items-center relative overflow-hidden">
+                
+                <!-- 상단 상태 배지 -->
+                <div class="w-full flex justify-between items-center mb-4 z-10">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">현재 성장 단계</span>
+                        <h2 id="stage-name" class="text-xl sm:text-2xl font-bold text-emerald-800">씨앗</h2>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">오늘의 점수</span>
+                        <div class="text-2xl sm:text-3xl font-black text-emerald-600"><span id="score-display">0</span><span class="text-sm font-semibold text-slate-500 ml-1">점</span></div>
+                    </div>
+                </div>
+
+                <!-- 나무 SVG 캔버스 영역 -->
+                <div id="tree-container" class="relative w-full h-64 sm:h-80 flex items-end justify-center bg-gradient-to-b from-sky-50/70 to-emerald-50/80 rounded-2xl border border-emerald-100/60 overflow-hidden mb-5">
+                    <!-- 배경 구름 및 태양 장식 -->
+                    <svg class="absolute top-4 right-6 w-12 h-12 text-amber-300 opacity-90" viewBox="0 0 24 24" fill="currentColor">
+                        <circle cx="12" cy="12" r="5"/>
+                        <path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <svg class="absolute top-8 left-6 w-16 h-8 text-white/80" viewBox="0 0 64 32" fill="currentColor">
+                        <path d="M16 28h32a10 10 0 0 0 2-19.8A14 14 0 0 0 23.5 5.2 10 10 0 0 0 16 28z"/>
+                    </svg>
+
+                    <!-- 땅 (Ground) -->
+                    <div class="absolute bottom-0 w-full h-10 bg-gradient-to-t from-amber-800/20 to-emerald-600/20 rounded-t-[100%] scale-x-125"></div>
+                    <div class="absolute bottom-0 w-full h-3 bg-emerald-700/20"></div>
+
+                    <!-- 동적으로 변경되는 나무 SVG 영역 -->
+                    <div id="tree-svg-wrapper" class="relative z-10 mb-3 transition-all duration-500">
+                        <!-- JS로 SVG 삽입 -->
+                    </div>
+                </div>
+
+                <!-- 성장 게이지 바 -->
+                <div class="w-full mb-4">
+                    <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1.5">
+                        <span id="progress-text">다음 단계(새싹)까지 2회 남음</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden p-0.5 shadow-inner">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-green-600 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- 단계별 안내 미니 스텝퍼 -->
+                <div class="w-full grid grid-cols-4 gap-2 text-center text-xs mt-1">
+                    <div id="step-0" class="py-1.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold border border-emerald-200 transition-colors">🌰 씨앗<br><span class="font-normal opacity-75">0점~</span></div>
+                    <div id="step-1" class="py-1.5 rounded-lg bg-slate-50 text-slate-400 border border-slate-100 transition-colors">🌱 새싹<br><span class="font-normal opacity-75">2점~</span></div>
+                    <div id="step-2" class="py-1.5 rounded-lg bg-slate-50 text-slate-400 border border-slate-100 transition-colors">🌿 어린나무<br><span class="font-normal opacity-75">5점~</span></div>
+                    <div id="step-3" class="py-1.5 rounded-lg bg-slate-50 text-slate-400 border border-slate-100 transition-colors">🌳 큰나무<br><span class="font-normal opacity-75">8점~</span></div>
+                </div>
+            </section>
+
+            <!-- 오른쪽: 원클릭 행동 기록 버튼 & 오늘의 로그 (5칸) -->
+            <section class="md:col-span-5 flex flex-col gap-5">
+                
+                <!-- 원클릭 친환경 행동 버튼 패널 -->
+                <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-xl shadow-emerald-900/5 border border-white">
+                    <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span>✨</span> 간편 행동 기록 <span class="text-xs font-normal text-slate-400">(클릭 한 번으로 +1점)</span>
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2.5" id="action-buttons-container">
+                        <!-- 버튼들은 JS에서 생성하여 관리 -->
+                    </div>
+
+                    <!-- 직접 행동 추가 폼 -->
+                    <form id="custom-action-form" class="mt-4 pt-4 border-t border-slate-100 flex gap-2">
+                        <input type="text" id="custom-action-input" placeholder="직접 입력 (예: 손수건 사용)" maxlength="20"
+                            class="flex-1 text-sm px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50">
+                        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm shrink-0">
+                            기록
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 오늘의 기록 내역 패널 -->
+                <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-xl shadow-emerald-900/5 border border-white flex flex-col max-h-72">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <span>📝</span> 오늘의 실천 기록
+                        </h3>
+                        <button id="reset-btn" class="text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors font-medium">
+                            오늘 초기화
+                        </button>
+                    </div>
+                    
+                    <ul id="history-list" class="flex-1 overflow-y-auto space-y-2 pr-1 text-sm">
+                        <li id="empty-state" class="text-center text-slate-400 py-6 text-xs">
+                            아직 기록된 행동이 없어요.<br>위 버튼을 눌러 첫 씨앗을 키워보세요!
+                        </li>
+                    </ul>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- 커스텀 알림/확인 모달 (alert, confirm 대체) -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all scale-95 opacity-0" id="modal-box">
+            <h4 id="modal-title" class="text-lg font-bold text-slate-800 mb-2">알림</h4>
+            <p id="modal-message" class="text-sm text-slate-600 mb-5"></p>
+            <div class="flex justify-end gap-2" id="modal-actions">
+                <!-- 버튼 동적 삽입 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 메시지 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-emerald-800 text-white text-sm font-medium px-5 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-50 translate-y-4">
+        기록되었습니다!
+    </div>
+
+    <script>
+        /**
+         * 친환경 행동 기록 데이터 및 성장 기준 설정
+         */
+        const ECO_ACTIONS = [
+            { id: 'tumbler', label: '텀블러 사용하기', icon: '🥤', color: 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200' },
+            { id: 'lights', label: '빈 교실 불 끄기', icon: '💡', color: 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200' },
+            { id: 'trash', label: '분리배출 정확히 하기', icon: '♻️', color: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200' },
+            { id: 'stairs', label: '엘리베이터 대신 계단', icon: '🚶', color: 'bg-violet-50 hover:bg-violet-100 text-violet-800 border-violet-200' },
+            { id: 'food', label: '잔반 없이 다 먹기', icon: '🍽️', color: 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200' },
+            { id: 'plug', label: '안 쓰는 콘센트 뽑기', icon: '🔌', color: 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200' }
+        ];
+
+        // 나무 성장 단계 기준 (점수 기준)
+        const STAGES = [
+            { name: '씨앗', minScore: 0, nextScore: 2, svg: getSeedSVG() },
+            { name: '새싹', minScore: 2, nextScore: 5, svg: getSproutSVG() },
+            { name: '어린 나무', minScore: 5, nextScore: 8, svg: getSaplingSVG() },
+            { name: '큰 나무', minScore: 8, nextScore: 8, svg: getBigTreeSVG() }
+        ];
+
+        // 오늘 날짜 문자열 (YYYY-MM-DD)
+        const TODAY_KEY = new Date().toISOString().split('T')[0];
+        const STORAGE_KEY = `eco_tree_data_${TODAY_KEY}`;
+
+        // 애플리케이션 상태
+        let state = {
+            score: 0,
+            logs: [], // { id, label, icon, time }
+            currentStageIndex: 0
+        };
+
+        /**
+         * 단계별 나무 인라인 SVG 그래픽 함수들
+         */
+        function getSeedSVG() {
+            return `
+                <svg class="w-28 h-28 tree-pop" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="60" cy="100" rx="28" ry="8" fill="#8D6E63" fill-opacity="0.3"/>
+                    <path d="M60 98C72 98 80 86 78 72C76 58 66 48 60 44C54 48 44 58 42 72C40 86 48 98 60 98Z" fill="#795548"/>
+                    <path d="M60 98C66 98 71 88 70 76C69 65 64 56 60 52" stroke="#A1887F" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="53" cy="70" r="3" fill="#D7CCC8" fill-opacity="0.6"/>
+                </svg>
+            `;
+        }
+
+        function getSproutSVG() {
+            return `
+                <svg class="w-36 h-36 tree-pop tree-sway" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="70" cy="122" rx="30" ry="7" fill="#4CAF50" fill-opacity="0.25"/>
+                    <!-- 줄기 -->
+                    <path d="M70 120V82" stroke="#558B2F" stroke-width="7" stroke-linecap="round"/>
+                    <!-- 왼쪽 잎 -->
+                    <path d="M70 86C52 86 38 72 40 54C56 54 70 68 70 86Z" fill="#8BC34A"/>
+                    <path d="M70 86C58 76 48 66 44 58" stroke="#689F38" stroke-width="2" stroke-linecap="round"/>
+                    <!-- 오른쪽 잎 -->
+                    <path d="M70 78C88 78 102 64 100 46C84 46 70 60 70 78Z" fill="#7CB342"/>
+                    <path d="M70 78C82 68 92 58 96 50" stroke="#558B2F" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            `;
+        }
+
+        function getSaplingSVG() {
+            return `
+                <svg class="w-48 h-48 tree-pop tree-sway" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="90" cy="162" rx="40" ry="8" fill="#2E7D32" fill-opacity="0.2"/>
+                    <!-- 기둥 -->
+                    <path d="M90 160V90" stroke="#795548" stroke-width="14" stroke-linecap="round"/>
+                    <path d="M90 125L68 105" stroke="#795548" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M90 115L114 96" stroke="#795548" stroke-width="7" stroke-linecap="round"/>
+                    <!-- 나뭇잎 뭉치 -->
+                    <circle cx="90" cy="70" r="34" fill="#66BB6A"/>
+                    <circle cx="62" cy="86" r="24" fill="#81C784"/>
+                    <circle cx="118" cy="84" r="26" fill="#4CAF50"/>
+                    <circle cx="90" cy="52" r="22" fill="#A5D6A7" fill-opacity="0.5"/>
+                </svg>
+            `;
+        }
+
+        function getBigTreeSVG() {
+            return `
+                <svg class="w-56 h-56 sm:w-64 sm:h-64 tree-pop tree-sway" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="110" cy="200" rx="60" ry="11" fill="#1B5E20" fill-opacity="0.25"/>
+                    <!-- 튼튼한 줄기와 뿌리 -->
+                    <path d="M96 200C96 180 100 140 100 110H120C120 140 124 180 124 200H96Z" fill="#6D4C41"/>
+                    <path d="M100 145L70 118" stroke="#6D4C41" stroke-width="10" stroke-linecap="round"/>
+                    <path d="M120 135L152 108" stroke="#6D4C41" stroke-width="10" stroke-linecap="round"/>
+                    <!-- 풍성한 잎 -->
+                    <circle cx="110" cy="78" r="52" fill="#2E7D32"/>
+                    <circle cx="68" cy="100" r="36" fill="#388E3C"/>
+                    <circle cx="152" cy="96" r="38" fill="#43A047"/>
+                    <circle cx="88" cy="56" r="34" fill="#4CAF50"/>
+                    <circle cx="134" cy="58" r="32" fill="#66BB6A"/>
+                    <circle cx="110" cy="48" r="24" fill="#81C784" fill-opacity="0.6"/>
+                    <!-- 열매 / 꽃 장식 -->
+                    <circle cx="78" cy="88" r="5.5" fill="#FF7043"/>
+                    <circle cx="140" cy="76" r="5.5" fill="#FFCA28"/>
+                    <circle cx="116" cy="52" r="5" fill="#FF7043"/>
+                    <circle cx="158" cy="108" r="5" fill="#FF7043"/>
+                    <circle cx="60" cy="112" r="4.5" fill="#FFCA28"/>
+                </svg>
+            `;
+        }
+
+        /**
+         * 초기화 및 로컬스토리지 로드
+         */
+        function init() {
+            // 오늘 날짜 표시
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' };
+            document.getElementById('current-date').textContent = new Date().toLocaleDateString('ko-KR', options);
+
+            // 버튼 렌더링
+            renderActionButtons();
+
+            // 저장된 데이터 불러오기
+            loadData();
+
+            // UI 업데이트
+            updateUI(false);
+
+            // 이벤트 리스너 연결
+            document.getElementById('custom-action-form').addEventListener('submit', handleCustomAction);
+            document.getElementById('reset-btn').addEventListener('click', confirmReset);
+        }
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state.score = parsed.score || 0;
+                    state.logs = parsed.logs || [];
+                    state.currentStageIndex = calculateStageIndex(state.score);
+                }
+            } catch (e) {
+                console.error('데이터를 불러오는 중 오류 발생:', e);
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    score: state.score,
+                    logs: state.logs
+                }));
+            } catch (e) {
+                console.error('데이터 저장 중 오류 발생:', e);
+            }
+        }
+
+        /**
+         * 원클릭 행동 버튼 생성
+         */
+        function renderActionButtons() {
+            const container = document.getElementById('action-buttons-container');
+            container.innerHTML = '';
+
+            ECO_ACTIONS.forEach(action => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `eco-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl border transition-all duration-150 shadow-xs ${action.color}`;
+                btn.innerHTML = `
+                    <span class="flex items-center gap-3 font-semibold text-sm">
+                        <span class="text-xl">${action.icon}</span>
+                        <span>${action.label}</span>
+                    </span>
+                    <span class="text-xs font-bold bg-white/70 px-2 py-0.5 rounded-full shadow-xs">+1</span>
+                `;
+                btn.addEventListener('click', () => recordAction(action.label, action.icon));
+                container.appendChild(btn);
+            });
+        }
+
+        /**
+         * 행동 기록 처리 (+1점)
+         */
+        function recordAction(label, icon = '🌿') {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+
+            const newLog = {
+                id: Date.now() + Math.random(),
+                label,
+                icon,
+                time: timeStr
+            };
+
+            const prevStageIndex = state.currentStageIndex;
+            state.logs.unshift(newLog);
+            state.score += 1;
+            const newStageIndex = calculateStageIndex(state.score);
+            state.currentStageIndex = newStageIndex;
+
+            saveData();
+            spawnFloatingText('+1점! 🌱');
+            updateUI(newStageIndex !== prevStageIndex);
+
+            // 성장 축하 알림
+            if (newStageIndex > prevStageIndex) {
+                showToast(`🎉 축하합니다! 나무가 [${STAGES[newStageIndex].name}] 단계로 성장했어요!`);
+            } else {
+                showToast(`${icon} '${label}' 기록 완료!`);
+            }
+        }
+
+        /**
+         * 직접 입력한 행동 기록
+         */
+        function handleCustomAction(e) {
+            e.preventDefault();
+            const input = document.getElementById('custom-action-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            recordAction(text, '💚');
+            input.value = '';
+        }
+
+        /**
+         * 기록 삭제
+         */
+        function deleteLog(id) {
+            state.logs = state.logs.filter(item => item.id !== id);
+            state.score = Math.max(0, state.score - 1);
+            state.currentStageIndex = calculateStageIndex(state.score);
+            saveData();
+            updateUI(true);
+            showToast('기록이 삭제되었습니다.');
+        }
+
+        /**
+         * 현재 점수에 따른 단계 인덱스 계산
+         */
+        function calculateStageIndex(score) {
+            let idx = 0;
+            for (let i = 0; i < STAGES.length; i++) {
+                if (score >= STAGES[i].minScore) {
+                    idx = i;
+                }
+            }
+            return idx;
+        }
+
+        /**
+         * UI 전체 업데이트
+         */
+        function updateUI(animateTree) {
+            const stage = STAGES[state.currentStageIndex];
+
+            // 점수 및 단계명 업데이트
+            document.getElementById('score-display').textContent = state.score;
+            document.getElementById('stage-name').textContent = stage.name;
+
+            // 나무 SVG 업데이트
+            const svgWrapper = document.getElementById('tree-svg-wrapper');
+            if (animateTree || svgWrapper.innerHTML.trim() === '') {
+                svgWrapper.innerHTML = stage.svg;
+            }
+
+            // 게이지 바 업데이트
+            const progressBar = document.getElementById('progress-bar');
+            const progressText = document.getElementById('progress-text');
+            const progressPercent = document.getElementById('progress-percent');
+
+            if (state.currentStageIndex === STAGES.length - 1) {
+                progressBar.style.width = '100%';
+                progressPercent.textContent = '100%';
+                progressText.textContent = '🌳 오늘의 큰 나무 성장 완료! 대단해요!';
+            } else {
+                const currentMin = stage.minScore;
+                const nextMin = stage.nextScore;
+                const needed = nextMin - state.score;
+                const percent = Math.min(100, Math.round(((state.score - currentMin) / (nextMin - currentMin)) * 100));
+
+                progressBar.style.width = `${percent}%`;
+                progressPercent.textContent = `${percent}%`;
+                progressText.textContent = `다음 단계(${STAGES[state.currentStageIndex + 1].name})까지 ${needed}회 남음`;
+            }
+
+            // 미니 스텝퍼 활성화 표시
+            for (let i = 0; i < STAGES.length; i++) {
+                const stepEl = document.getElementById(`step-${i}`);
+                if (i <= state.currentStageIndex) {
+                    stepEl.className = 'py-1.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold border border-emerald-200 transition-colors';
+                } else {
+                    stepEl.className = 'py-1.5 rounded-lg bg-slate-50 text-slate-400 border border-slate-100 transition-colors';
+                }
+            }
+
+            // 기록 리스트 렌더링
+            renderHistoryList();
+        }
+
+        function renderHistoryList() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = '';
+
+            if (state.logs.length === 0) {
+                list.innerHTML = `
+                    <li class="text-center text-slate-400 py-6 text-xs">
+                        아직 기록된 행동이 없어요.<br>위 버튼을 눌러 첫 씨앗을 키워보세요!
+                    </li>
+                `;
+                return;
+            }
+
+            state.logs.forEach(log => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between bg-slate-50 hover:bg-emerald-50/50 px-3 py-2 rounded-xl border border-slate-100 transition-colors group';
+                li.innerHTML = `
+                    <div class="flex items-center gap-2.5 overflow-hidden">
+                        <span class="text-base shrink-0">${log.icon}</span>
+                        <span class="font-medium text-slate-700 truncate">${escapeHtml(log.label)}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-[11px] text-slate-400">${log.time}</span>
+                        <button class="text-slate-300 hover:text-rose-500 transition-colors p-1" title="삭제">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                li.querySelector('button').addEventListener('click', () => deleteLog(log.id));
+                list.appendChild(li);
+            });
+        }
+
+        /**
+         * 시각 효과: +1점 플로팅 텍스트
+         */
+        function spawnFloatingText(text) {
+            const container = document.getElementById('tree-container');
+            const badge = document.createElement('div');
+            badge.className = 'floating-badge text-lg sm:text-xl z-20';
+            badge.textContent = text;
+            badge.style.left = `${40 + Math.random() * 20}%`;
+            badge.style.bottom = '35%';
+            container.appendChild(badge);
+            setTimeout(() => badge.remove(), 1000);
+        }
+
+        /**
+         * 토스트 알림
+         */
+        let toastTimer;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2500);
+        }
+
+        /**
+         * 초기화 확인 모달 (confirm() 대체)
+         */
+        function confirmReset() {
+            if (state.logs.length === 0) {
+                showToast('초기화할 기록이 없습니다.');
+                return;
+            }
+            const modal = document.getElementById('custom-modal');
+            const box = document.getElementById('modal-box');
+            document.getElementById('modal-title').textContent = '오늘의 기록 초기화';
+            document.getElementById('modal-message').textContent = '오늘 실천한 친환경 행동 기록을 모두 지우고 씨앗 단계로 되돌릴까요?';
+            
+            const actions = document.getElementById('modal-actions');
+            actions.innerHTML = `
+                <button id="modal-cancel" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">취소</button>
+                <button id="modal-confirm" class="px-4 py-2 text-sm font-medium text-white bg-rose-500 hover:bg-rose-600 rounded-xl transition-colors">초기화</button>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                box.classList.remove('scale-95', 'opacity-0');
+                box.classList.add('scale-100', 'opacity-100');
+            }, 10);
+
+            const closeModal = () => {
+                box.classList.remove('scale-100', 'opacity-100');
+                box.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }, 150);
+            };
+
+            document.getElementById('modal-cancel').onclick = closeModal;
+            document.getElementById('modal-confirm').onclick = () => {
+                state.score = 0;
+                state.logs = [];
+                state.currentStageIndex = 0;
+                saveData();
+                updateUI(true);
+                closeModal();
+                showToast('오늘의 기록이 초기화되었습니다.');
+            };
+        }
+
+        // XSS 방지용 이스케이프
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        // 페이지 로드 시 실행
+        window.onload = init;
+    </script>
+</body>
+</html>
